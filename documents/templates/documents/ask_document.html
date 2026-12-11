@@ -3,9 +3,19 @@
 {% block content %}
 <main class="ask-page">
     <header class="ask-heading">
-        <p class="eyebrow">Document workspace / Ask</p>
-        <h1 class="ask-title">{{ document.title }}</h1>
-        <p class="ask-subtitle">Ask about this PDF and check the pages behind the answer.</p>
+        <div class="ask-heading-row">
+            <div>
+                <p class="eyebrow">Document workspace / Ask</p>
+                <h1 class="ask-title">{{ document.title }}</h1>
+                <p class="ask-subtitle">Ask about this PDF and check the pages behind the answer.</p>
+            </div>
+            {% if question_history %}
+                <button type="button" class="button button-secondary history-toggle-btn" data-history-open aria-controls="history-drawer" aria-expanded="false">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+                    <span>History ({{ question_history|length }})</span>
+                </button>
+            {% endif %}
+        </div>
     </header>
 
     <form method="post" class="form-card ask-form" data-loading-form>
@@ -69,12 +79,20 @@
         <section class="notice" role="status"><p>No matching passages found. Try words used in the PDF.</p></section>
     {% endif %}
 
-    {% if question_history %}
-        <section class="passages-section" aria-labelledby="history-title">
-            <div class="section-heading">
+    <p class="back-link"><a href="{% url 'documents:list' %}">Back to My PDFs</a></p>
+</main>
+
+{% if question_history %}
+    <div class="history-backdrop" data-history-close hidden></div>
+    <aside class="history-drawer" id="history-drawer" aria-labelledby="history-title" aria-hidden="true">
+        <div class="history-drawer-header">
+            <div>
                 <h2 id="history-title">Question history</h2>
                 <p>Your earlier questions and answers for this PDF.</p>
             </div>
+            <button type="button" class="history-close-btn" data-history-close aria-label="Close question history">&times;</button>
+        </div>
+        <div class="history-drawer-body">
             <div class="passage-list">
                 {% for item in question_history %}
                     <article class="passage-card">
@@ -98,9 +116,7 @@
                     </article>
                 {% endfor %}
             </div>
-        </section>
-    {% endif %}
-
-    <p class="back-link"><a href="{% url 'documents:list' %}">Back to My PDFs</a></p>
-</main>
+        </div>
+    </aside>
+{% endif %}
 {% endblock %}

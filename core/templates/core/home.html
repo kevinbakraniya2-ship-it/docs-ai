@@ -1,19 +1,41 @@
 {% extends "core/base.html" %}
 {% block title %}Docs AI · Study from your PDFs{% endblock %}
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&display=swap" rel="stylesheet">
+{% endblock %}
 {% block content %}
 <main>
-    <section class="home-hero">
-        <p class="eyebrow">A clearer way to study</p>
-        <h1>Find answers in your PDFs.</h1>
-        <p class="intro">Upload your notes, ask a question in your own words, and follow the answer back to the pages that support it.</p>
-        <div class="home-actions">
-            {% if user.is_authenticated %}
-                <a class="button" href="{% url 'documents:list' %}">Open my PDFs</a>
-                <a class="button button-secondary" href="{% url 'documents:upload' %}">Add a PDF</a>
+    <section class="home-stage" aria-label="Docs AI interactive robot">
+        <div class="home-robot-wrap">
+            <div class="home-stage-bg" aria-hidden="true">
+                <p class="home-stage-wordmark">DOCS AI</p>
+            </div>
+            {% if spline_scene_url %}
+                <canvas id="robot-canvas" data-scene-url="{{ spline_scene_url }}" aria-label="Interactive 3D robot"></canvas>
             {% else %}
-                <a class="button" href="{% url 'accounts:signup' %}">Get started</a>
-                <a class="button button-secondary" href="{% url 'accounts:login' %}">Log in</a>
+                <div class="home-robot-placeholder">
+                    <p><strong>3D Robot Ready</strong><br>Spline Export Viewer URL connect hote hi yahan aapka interactive 3D robot dikhega.</p>
+                </div>
             {% endif %}
+        </div>
+
+        <div class="home-action-bar">
+            <div class="home-action-copy">
+                <p class="eyebrow">A clearer way to study</p>
+                <h1>Find answers in your PDFs.</h1>
+                <p class="intro">Upload your notes, ask a question in your own words, and follow the answer back to the pages that support it.</p>
+            </div>
+            <div class="home-actions">
+                {% if user.is_authenticated %}
+                    <a class="button" href="{% url 'documents:list' %}">Open my PDFs</a>
+                    <a class="button button-secondary" href="{% url 'documents:upload' %}">Add a PDF</a>
+                {% else %}
+                    <a class="button" href="{% url 'accounts:signup' %}">Sign up</a>
+                    <a class="button button-secondary" href="{% url 'accounts:login' %}">Log in</a>
+                {% endif %}
+            </div>
         </div>
     </section>
 
@@ -39,4 +61,30 @@
         </div>
     </section>
 </main>
+{% if spline_scene_url %}
+<script type="module">
+    import { Application } from "https://unpkg.com/@splinetool/runtime@1.9.82/build/runtime.js";
+
+    const canvas = document.getElementById("robot-canvas");
+    if (canvas && canvas.dataset.sceneUrl) {
+        const app = new Application(canvas);
+        app.load(canvas.dataset.sceneUrl).then(() => {
+            const objects = app.getAllObjects();
+            for (const obj of objects) {
+                const name = (obj.name || "").trim().toLowerCase();
+                if (
+                    name === "dk" ||
+                    name === "code" ||
+                    name === "dk code" ||
+                    name === "dk_code" ||
+                    (name.includes("dk") && name.includes("code")) ||
+                    /^text(\s*\d+)?$/.test(name)
+                ) {
+                    obj.visible = false;
+                }
+            }
+        });
+    }
+</script>
+{% endif %}
 {% endblock %}
