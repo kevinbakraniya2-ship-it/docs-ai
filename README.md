@@ -1,28 +1,44 @@
+# Docs AI — Local PDF Study Assistant
 
+**Ask a PDF. Verify every answer against clickable source pages.**
 
+Docs AI is a local RAG (Retrieval-Augmented Generation) web application built with Django. Upload digital or scanned PDFs, ask questions, and get answers grounded in retrieved passages with direct links to the supporting pages—powered 100% locally via **Ollama** and **ChromaDB** with no external API keys.
 
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django-Web_App-092E20?style=flat-square&logo=django)
+![Ollama](https://img.shields.io/badge/Ollama-Qwen3_%2B_EmbeddingGemma-000000?style=flat-square)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector_Store-FF6F00?style=flat-square)
+
+---
+
+## Demo
 
 https://github.com/user-attachments/assets/842de89b-767f-47d5-a53d-6736da5cc646
 
+---
 
+## Key Features
 
-# Docs AI
+- **Digital & Scanned PDF Support:** Extracts selectable text directly or falls back to **Tesseract OCR + Poppler** for scanned pages.
+- **Local Semantic Search:** Generates page embeddings using **EmbeddingGemma** and stores/queries them locally in **ChromaDB**.
+- **Local Answer Generation:** Synthesizes answers via **Qwen 3 (4B Instruct)** running on Ollama—zero external API keys required.
+- **Source-Page Citations:** Links every answer back to the exact PDF pages so users can verify the response.
+- **Owner-Only Access & Clean Deletion:** Enforces strict document ownership, topic-relevance filtering, and cascade cleanup (deleting a PDF removes its file, saved text, and ChromaDB vectors).
+- **Automated Testing:** Verified with **38 passing automated tests** and GitHub Actions Django checks.
 
-### Ask a PDF. Check which pages support the answer.
+---
 
-Docs AI is a local study app built with Django. Upload your notes, ask a question, and get an answer based on passages from that PDF. The app shows the matching pages so you can check the answer against the source.
+## Student Workflow
 
-It uses Ollama models on your computer. You do not need an OpenAI API key.
+1. Create an account and upload a PDF (under 10 MB).
+2. Open **Read text by page** once—Docs AI extracts text (or runs OCR) and saves it page by page.
+3. Open **Ask this PDF** and ask a question—on the first search, Docs AI indexes missing page vectors and queries only that PDF.
+4. Read the answer and click the source-page links to verify supporting passages.
+5. Delete a PDF from **My PDFs** anytime to remove the file, text, and vectors.
 
-## A student's path through Docs AI
+---
 
-1. Create an account and upload a PDF.
-2. Open **Read text by page** once. Docs AI extracts selectable text or uses OCR for scanned pages, then saves the text page by page.
-3. Open **Ask this PDF** and ask a question. On the first search, Docs AI creates any missing page vectors and searches only this PDF.
-4. Read the answer and open the source page links to check the supporting passages.
-5. Delete a PDF from **My PDFs** when you no longer need it. Its saved page text and search vectors are removed too.
-
-## How one question gets an answer
+## RAG Pipeline Architecture
 
 ```mermaid
 flowchart TD
@@ -55,32 +71,30 @@ flowchart TD
     I --> J
 ```
 
-The short version: **PDF → page text → relevant passages → answer with source pages.**
+**Pipeline summary:** `PDF → Page Text (Extract/OCR) → Topic-Filtered ChromaDB Search → Local Qwen Answer + Page Citations`
 
-The same student can delete a PDF from **My PDFs**. Deletion removes its uploaded file, saved page text, and ChromaDB vectors.
+---
 
-## What is running locally?
+## Local Stack
 
-| Part | What it does |
+| Component | Role |
 | --- | --- |
-| Django | Accounts, PDF pages, and the website |
-| Tesseract and Poppler | Read text from scanned PDF pages |
-| EmbeddingGemma | Turn PDF pages and questions into vectors for semantic search |
-| ChromaDB | Store and search page vectors on this computer |
-| Qwen 3 4B Instruct | Write an answer from the retrieved PDF passages |
+| **Django** | Authentication, document management, and web UI |
+| **Tesseract OCR & Poppler** | Text extraction from scanned/image-based PDFs |
+| **EmbeddingGemma** | Local embeddings for pages and queries |
+| **ChromaDB** | Local vector storage and similarity search |
+| **Qwen 3 4B Instruct (Ollama)** | Local answer generation from retrieved passages |
+
+---
 
 ## Run on Windows
 
-### 1. Install the tools
-
+### 1. Prerequisites
 Install [Python 3.13](https://www.python.org/downloads/), [Git for Windows](https://git-scm.com/downloads), and [Ollama](https://ollama.com/download/windows).
 
-Tesseract OCR and Poppler are needed only if you want to read scanned or image-based PDFs. Normal PDFs with selectable text do not need OCR tools.
+> Tesseract OCR and Poppler are only required for scanned/image-based PDFs.
 
-### 2. Get the project
-
-Open Command Prompt and run:
-
+### 2. Clone & Install Dependencies
 ```cmd
 git clone https://github.com/kevinbakraniya2-ship-it/docs-ai.git
 cd docs-ai
@@ -89,50 +103,44 @@ py -3.13 -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-### 3. Create your local settings
-
+### 3. Configure Environment Variables
 ```cmd
 copy .env.example .env
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
+Paste the generated key into `DJANGO_SECRET_KEY` in `.env` (never commit `.env`).
 
-Copy the generated key into `DJANGO_SECRET_KEY` in `.env`. Do not commit `.env`; it contains settings for your computer.
-
-For scanned PDFs, set the paths to your local OCR tools in `.env`:
-
-```text
+For scanned PDFs, set your local OCR paths in `.env`:
+```env
 TESSERACT_CMD="C:/Program Files/Tesseract-OCR/tesseract.exe"
 POPPLER_PATH="C:/path/to/Poppler/Library/bin"
 ```
 
-Replace the example Poppler path with the folder on your computer that contains `pdfinfo.exe`.
-
-### 4. Download the two local models
-
-Make sure Ollama is running, then run:
-
+### 4. Pull Local Ollama Models
 ```cmd
 ollama pull qwen3:4b-instruct
 ollama pull embeddinggemma
 ```
 
-### 5. Start Docs AI
-
+### 5. Migrate & Run
 ```cmd
 python manage.py migrate
 python manage.py runserver
 ```
+Open http://127.0.0.1:8000/, sign up, upload a PDF, and run **Read text by page** before asking questions.
 
-Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/), create an account, upload a PDF, and open **Read text by page** once before asking questions.
+---
 
-## Check the project
+## Run Checks & Tests
 
 ```cmd
 python manage.py check
 python manage.py test
 ```
 
-## Project map
+---
+
+## Project Structure
 
 ```text
 accounts/       Sign-up, sign-in, and dashboard
@@ -140,15 +148,24 @@ config/         Django settings and main URLs
 core/           Shared pages and site layout
 documents/      PDF upload, OCR, search, answers, and deletion
 docs/           Project flowchart
-media/          Local PDF files; not committed
-.vector_store/  Local ChromaDB data; not committed
-db.sqlite3      Local database; not committed
+media/          Local PDF files (gitignored)
+.vector_store/  Local ChromaDB data (gitignored)
+db.sqlite3      Local database (gitignored)
 ```
 
-## Things to know
+---
 
-- OCR is set up for English. Scan quality affects how well text is read.
-- Docs AI currently supports PDFs up to 100 pages and saves up to 5,000 extracted characters per page.
-- AI answers can still contain mistakes. Check the linked passages in the PDF before relying on an answer.
-- Uploaded files, extracted text, the database, and vector data stay on this computer during local use. Retrieved passages are sent to the Ollama service running on this computer.
-- This is a learning project for local use, not a production deployment guide.
+## Notes & Limitations
+
+- OCR is configured for English; accuracy depends on scan quality.
+- Supports PDFs up to 100 pages and stores up to 5,000 characters per page.
+- All files, databases, and vectors stay local on your machine.
+- Designed as a local study assistant, not a production multi-tenant deployment.
+
+---
+
+## Author
+
+**Kevinkumar Bakraniya**
+- GitHub: [@kevinbakraniya2-ship-it](https://github.com/kevinbakraniya2-ship-it)
+- LinkedIn: [linkedin.com/in/kevin-bakraniya](https://www.linkedin.com/in/kevin-bakraniya/)
